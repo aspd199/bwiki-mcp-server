@@ -22,7 +22,7 @@ export function formatEditComment(
 	if (ctx.activeWiki.get().config.attributeEdits === false) {
 		return given;
 	}
-	const suffix = `(via ${tool} on MediaWiki MCP Server)`;
+	const suffix = `(via ${tool} on BWiki MCP Server)`;
 	if (given === undefined) {
 		return `Automated edit ${suffix}`;
 	}
