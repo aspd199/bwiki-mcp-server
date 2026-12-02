@@ -19,6 +19,7 @@ import { loadConfigFromFile } from './config/loadConfig.ts';
 import { createAppState } from './wikis/state.ts';
 import { readStoredSessionIfValid } from './bwiki/sessionGate.ts';
 import { sessionLiveness } from './bwiki/liveness.ts';
+import { setContentMaxBytes } from './results/truncation.ts';
 import { runLogin, runLogout } from './bwiki/cliLogin.ts';
 
 /** 子命令入口。返回 true 表示已处理，进程应以其返回码退出。 */
@@ -54,6 +55,7 @@ async function main(): Promise<void> {
 
 	// 先查配置：无站点可服务的错误不应报成登录问题。
 	const config = loadConfigFromFile();
+	setContentMaxBytes(config.contentMaxBytes);
 	if (Object.keys(config.wikis).length === 0) {
 		throw new Error(
 			`No wikis configured. ${config.defaultWiki === '' ? 'config.json is missing or has an empty "wikis" object.' : ''} ` +

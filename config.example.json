@@ -3,5 +3,7 @@
   "//wikis": "要使用的 WIKI 代号列表，第一个即默认站点。至少填一个，否则服务器拒绝启动。",
   "wikis": ["<站点代号>"],
   "//uploadDirs": "upload-file 允许读取的绝对路径目录。空数组 = 禁用上传。",
-  "uploadDirs": []
+  "uploadDirs": [],
+  "//contentMaxBytes": "工具返回内容正文的字节上限（正整数），默认 75000。设置了环境变量 MCP_CONTENT_MAX_BYTES 时以环境变量为准。",
+  "contentMaxBytes": 75000
 }

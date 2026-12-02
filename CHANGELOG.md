@@ -3,6 +3,16 @@
 本项目变更记录遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.1.2] - 2026-12-02
+
+### 新增
+
+- `config.json` 新增可选字段 `contentMaxBytes`，用于设置工具返回内容正文的字节上限，默认 `75000`。这是 `MCP_CONTENT_MAX_BYTES` 已有能力的文件入口：环境变量仍然优先，值非法时忽略并记一条警告，继续使用配置文件的值。修改后需重启服务器生效。
+
+### 修复
+
+- `MCP_CONTENT_MAX_BYTES` 自 1.0.0 起用 `parseInt` 解析，会把 `1e5` 读成 `1`、`75000abc` 读成 `75000`，导致上限被静默设成非预期值。现改为严格整数校验，非法值忽略并记一条警告。
+
 ## [1.1.1] - 2026-11-30
 
 ### 修复
@@ -42,6 +52,7 @@
   - 仅限 HTTPS，会话 cookie 以 host-only 方式注入。
 - 核心读写工具：`get-page` / `get-pages` / `create-page` / `update-page` / `delete-page` / `move-page` / `protect-page` / `undelete-page`，文件工具 `upload-file` / `update-file`（含 URL 变体），搜索 `search-page` / `search-page-by-prefix`，分类、链接、修订历史、站点信息等读取工具，以及会话工具 `bwiki-login` / `bwiki-logout`。
 
+[1.1.2]: https://github.com/aspd199/bwiki-mcp-server/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/aspd199/bwiki-mcp-server/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/aspd199/bwiki-mcp-server/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/aspd199/bwiki-mcp-server/compare/v1.0.0...v1.0.1

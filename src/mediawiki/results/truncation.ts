@@ -1,16 +1,16 @@
-export const DEFAULT_CONTENT_MAX_BYTES = 75000;
+import { loadConfigFromFile } from '../config/loadConfig.ts';
+
+let contentLimit: number | undefined;
+
+/** 启动时注入已解析的字节上限，使响应渲染不再读盘。 */
+export function setContentMaxBytes(value: number): void {
+	contentLimit = value;
+}
 
 /** The response content byte budget in force, for callers that cap before rendering. */
 export function contentMaxBytes(): number {
-	const raw = process.env.MCP_CONTENT_MAX_BYTES;
-	if (raw === undefined || raw === '') {
-		return DEFAULT_CONTENT_MAX_BYTES;
-	}
-	const parsed = Number.parseInt(raw, 10);
-	if (!Number.isFinite(parsed) || parsed <= 0) {
-		return DEFAULT_CONTENT_MAX_BYTES;
-	}
-	return parsed;
+	// 未注入时（脚本、测试）退回读配置，每进程至多一次。
+	return (contentLimit ??= loadConfigFromFile().contentMaxBytes);
 }
 
 export type TruncationInfo =

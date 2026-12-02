@@ -44,6 +44,9 @@ export type PublicWikiConfig = Pick<
 	'sitename' | 'server' | 'articlepath' | 'scriptpath' | 'private' | 'readOnly'
 >;
 
+/** 工具返回内容正文的字节上限的默认值。 */
+export const DEFAULT_CONTENT_MAX_BYTES = 75000;
+
 export interface Config {
 	wikis: { [key: string]: WikiConfig };
 	defaultWiki: string;
@@ -55,11 +58,16 @@ export interface Config {
 	 * 上传工具可读取的绝对路径目录，空表示禁用上传。
 	 */
 	uploadDirs: readonly string[];
+	/**
+	 * 工具返回内容正文的字节上限，已按环境变量 > 配置文件 > 内置默认的优先级解析为最终值。
+	 */
+	contentMaxBytes: number;
 }
 
 export const defaultConfig: Config = {
 	defaultWiki: '',
 	uploadDirs: [],
+	contentMaxBytes: DEFAULT_CONTENT_MAX_BYTES,
 	wikis: {},
 };
 
@@ -234,6 +242,33 @@ function resolveUploadDirs(rawFromConfig: unknown): readonly string[] {
 	return canonicalised;
 }
 
+function positiveInteger(raw: unknown, label: string): number {
+	if (typeof raw !== 'number' || !Number.isInteger(raw) || raw <= 0) {
+		throw new Error(`Config error: ${label} must be a positive integer`);
+	}
+	return raw;
+}
+
+/**
+ * 解析内容字节上限：环境变量优先，其次配置文件字段，最后内置默认值。
+ * 环境变量非法时按未设置处理，继续使用配置文件的值。
+ */
+function resolveContentMaxBytes(rawFromConfig: unknown): number {
+	const fromConfig =
+		rawFromConfig === undefined ? undefined : positiveInteger(rawFromConfig, 'contentMaxBytes');
+
+	const rawEnv = process.env.MCP_CONTENT_MAX_BYTES;
+	if (rawEnv !== undefined && rawEnv.trim() !== '') {
+		const parsed = Number(rawEnv);
+		if (Number.isInteger(parsed) && parsed > 0) {
+			return parsed;
+		}
+		logger.warning(`Ignoring MCP_CONTENT_MAX_BYTES="${rawEnv}": expected a positive integer.`);
+	}
+
+	return fromConfig ?? DEFAULT_CONTENT_MAX_BYTES;
+}
+
 function resolveConfig(parsed: unknown): Config {
 	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
 		throw new Error('Config error: config.json must be an object');
@@ -243,6 +278,7 @@ function resolveConfig(parsed: unknown): Config {
 	const allowWikiManagement =
 		typeof p.allowWikiManagement === 'boolean' ? p.allowWikiManagement : undefined;
 	const uploadDirs = resolveUploadDirs(p.uploadDirs);
+	const contentMaxBytes = resolveContentMaxBytes(p.contentMaxBytes);
 
 	const codes = readWikiCodes(p.wikis);
 	const wikis: Record<string, WikiConfig> = {};
@@ -256,7 +292,7 @@ function resolveConfig(parsed: unknown): Config {
 	// 第一个即默认站点；为空则由启动检查拒绝。
 	const defaultWiki = codes[0] ?? '';
 	applyOAuth2ClientIdOverride(wikis, defaultWiki);
-	return { defaultWiki, wikis, allowWikiManagement, uploadDirs };
+	return { defaultWiki, wikis, allowWikiManagement, uploadDirs, contentMaxBytes };
 }
 
 /**
@@ -310,7 +346,11 @@ export function loadConfigFromFile(): Config {
 		logger.error(
 			`Config file not found at "${configPath}". Copy config.example.json to config.json and name the wikis you want to use, or point CONFIG at an existing file. A relative path resolves against the server's working directory.`,
 		);
-		return { ...defaultConfig, uploadDirs: resolveUploadDirs(undefined) };
+		return {
+			...defaultConfig,
+			uploadDirs: resolveUploadDirs(undefined),
+			contentMaxBytes: resolveContentMaxBytes(undefined),
+		};
 	}
 	const rawData = fs.readFileSync(configPath, 'utf-8');
 	const parsed = JSON.parse(rawData);

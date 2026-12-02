@@ -161,6 +161,7 @@ OpenCode 使用自己的配置结构而非 `mcpServers`；把下面这段加入�
 |---|---|---|
 | `wikis` | 是 | 要使用的站点代号数组，第一个即默认站点（工具调用省略 `wiki` 参数时用它）。至少填一个，否则服务器拒绝启动。 |
 | `uploadDirs` | 否 | 上传工具允许读取的绝对路径目录。不填或空数组即禁用上传。见[上传目录](#上传目录)。 |
+| `contentMaxBytes` | 否 | 工具返回内容正文的字节上限（正整数），默认 `75000`。设置了环境变量 `MCP_CONTENT_MAX_BYTES` 时以环境变量为准。改此项需重启服务器。 |
 
 站点代号怎么查：调用 `list-wikis` 工具，它会列出整个农场的代号。例如 `["station-a", "station-b"]` 表示同时配置两个站点。
 
@@ -242,7 +243,7 @@ uploads are disabled on this server (no upload directories configured).
 |---|---|---|
 | `CONFIG` | 配置文件路径 | `config.json` |
 | `MCP_LOG_LEVEL` | 日志最低级别。可选 `debug`、`info`、`notice`、`warning`、`error`、`critical`、`alert`、`emergency`、`silent`。 | `debug` |
-| `MCP_CONTENT_MAX_BYTES` | 工具返回内容正文的字节上限，按每个响应计一次。可按所用客户端的响应预算调整。 | `75000` |
+| `MCP_CONTENT_MAX_BYTES` | 工具返回内容正文的字节上限，按每个响应计一次。优先级高于 `config.json` 的 `contentMaxBytes`。值不是正整数时忽略并记一条警告。 | `75000`（未配置时） |
 | `MCP_FILE_DATA_MAX_BYTES` | `get-file-data` 响应中 base64 数据的硬上限。超限的调用直接报错，不截断。 | `1000000` |
 | `MCP_UPLOAD_MAX_BYTES` | `*-from-url` 上传工具在服务端抓取时的内存上限。超出该大小的文件会转交 wiki 自身的复制上传，不在本服务器缓存。 | `104857600` |
 | `MCP_UPLOAD_DIRS` | 上传工具允许读取的绝对路径目录，以 `:` 分隔。与 `uploadDirs` 合并生效。 | 未设置 |
